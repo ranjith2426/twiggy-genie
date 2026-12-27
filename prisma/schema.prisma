@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id            String              @id @default(cuid())
+  email         String?             @unique
+  passwordHash  String?
+  name          String?
+  address       String              @default("Default Address")
+  lat           Float               @default(12.9716)
+  lng           Float               @default(77.5946)
+  city          String
+  diet          String
+  allergens     Json
+  budget        Int                 @default(500)
+  createdAt     DateTime            @default(now())
+  carts         Cart[]
+  orders        Order[]
+  confirmations OrderConfirmation[]
+}
+
+model Restaurant {
+  id          String  @id
+  name        String
+  city        String
+  cuisine     String
+  description String  @db.Text
+  lat         Float
+  lng         Float
+  rating      Float
+  openHours   String
+  isOpen      Boolean
+  priceBand   Int
+  dishes      Dish[]
+}
+
+model Dish {
+  id           String     @id
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+  name         String
+  vegType      String
+  jainFriendly Boolean
+  spiceLevel   Int
+  allergens    Json
+  price        Int
+  prepMinutes  Int
+  rating       Float
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id       String @id @default(cuid())
+  cartId   String
+  cart     Cart   @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  dishId   String
+  quantity Int    @default(1)
+
+  @@unique([cartId, dishId])
+}
+
+model OrderConfirmation {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cartHash          String
+  totalAmount       Int
+  requiresReconfirm Boolean  @default(false)
+  expiresAt         DateTime
+  used              Boolean  @default(false)
+  createdAt         DateTime @default(now())
+}
+
+model Order {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId    String
+  itemsJson       Json
+  totalAmount     Int
+  deliveryAddress String
+  status          String
+  etaMinutes      Int
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
